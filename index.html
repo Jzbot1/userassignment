@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Form Validation</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    
+    <style>
+        /* General Body Styling */
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f0f2f5;
+            margin: 0;
+            /* Center the form container */
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        /* Form Container Styling */
+        .form-container {
+            background: #fff;
+            padding: 2rem;
+            border-radius: 10px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            width: 100%;
+            max-width: 400px;
+        }
+
+        h2 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 1.5rem;
+        }
+
+        /* Input Group Styling */
+        .input-group {
+            margin-bottom: 1.25rem;
+            position: relative;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 0.5rem;
+            color: #555;
+            font-weight: bold;
+        }
+
+        input {
+            width: 100%;
+            padding: 0.75rem;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            box-sizing: border-box; /* Ensures padding doesn't affect width */
+            transition: border-color 0.3s;
+        }
+
+        input:focus {
+            outline: none;
+            border-color: #007bff;
+        }
+
+        /* Password wrapper for show/hide icon */
+        .password-wrapper {
+            position: relative;
+        }
+
+        #togglePassword {
+            position: absolute;
+            top: 50%;
+            right: 10px;
+            transform: translateY(-50%);
+            cursor: pointer;
+            color: #999;
+        }
+
+        /* Button Styling */
+        button {
+            width: 100%;
+            padding: 0.75rem;
+            border: none;
+            border-radius: 5px;
+            background-color: #007bff;
+            color: white;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+
+        button:hover {
+            background-color: #0056b3;
+        }
+
+        /* Error and Success Messaging */
+        .error-message {
+            color: #dc3545;
+            font-size: 0.875em;
+            display: none; /* Hidden by default */
+            margin-top: 5px;
+        }
+
+        #message-box {
+            padding: 1rem;
+            margin-bottom: 1rem;
+            border-radius: 5px;
+            font-weight: bold;
+            display: none; /* Hidden by default */
+        }
+
+        #message-box.success {
+            background-color: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        #message-box.error {
+            background-color: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+    </style>
+</head>
+<body>
+    <div class="form-container">
+        <h2>Create Account</h2>
+        <div id="message-box"></div>
+        <form id="validation-form" novalidate>
+            <div class="input-group">
+                <label for="username">Username</label>
+                <input type="text" id="username" name="username" required>
+                <small class="error-message"></small>
+            </div>
+
+            <div class="input-group">
+                <label for="email">Email</label>
+                <input type="email" id="email" name="email" required>
+                <small class="error-message"></small>
+            </div>
+
+            <div class="input-group">
+                <label for="phone">Phone Number</label>
+                <input type="tel" id="phone" name="phone" required>
+                <small class="error-message"></small>
+            </div>
+
+            <div class="input-group">
+                <label for="password">Password</label>
+                <div class="password-wrapper">
+                    <input type="password" id="password" name="password" required>
+                    <i class="fa-solid fa-eye-slash" id="togglePassword"></i>
+                </div>
+                <small class="error-message"></small>
+            </div>
+
+            <button type="submit">Submit</button>
+        </form>
+    </div>
+
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    
+    <script>
+        $(document).ready(function() {
+
+            // --- Show/Hide Password Functionality ---
+            $('#togglePassword').on('click', function() {
+                const passwordField = $('#password');
+                const fieldType = passwordField.attr('type');
+
+                // Toggle the eye icon
+                $(this).toggleClass('fa-eye-slash fa-eye');
+
+                // Toggle the password field type
+                if (fieldType === 'password') {
+                    passwordField.attr('type', 'text');
+                } else {
+                    passwordField.attr('type', 'password');
+                }
+            });
+
+            // --- Form Submission Handler ---
+            $('#validation-form').on('submit', function(event) {
+                // Prevent the default form submission
+                event.preventDefault();
+
+                // Clear previous messages
+                $('.error-message').hide();
+                $('#message-box').hide().removeClass('success error');
+
+                let isValid = true;
+
+                // --- Validation Functions ---
+
+                /**
+                 * Validates that a field is not empty.
+                 * @param {jQuery} field - The jQuery object for the input field.
+                 * @param {string} fieldName - The name of the field for the error message.
+                 * @returns {boolean} - True if valid, false otherwise.
+                 */
+                function validateRequired(field, fieldName) {
+                    if (field.val().trim() === '') {
+                        showError(field, `${fieldName} is required.`);
+                        return false;
+                    }
+                    return true;
+                }
+
+                /**
+                 * Validates an email address format.
+                 * @param {jQuery} emailField - The jQuery object for the email input.
+                 * @returns {boolean} - True if valid, false otherwise.
+                 */
+                function validateEmail(emailField) {
+                    const emailPattern = /^[a-zA-Z0-9._-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,6}$/;
+                    if (!emailPattern.test(emailField.val())) {
+                        showError(emailField, 'Please enter a valid email address.');
+                        return false;
+                    }
+                    return true;
+                }
+
+                /**
+                 * Validates a phone number is exactly 10 digits.
+                 * @param {jQuery} phoneField - The jQuery object for the phone input.
+                 * @returns {boolean} - True if valid, false otherwise.
+                 */
+                function validatePhone(phoneField) {
+                    const phonePattern = /^\d{10}$/;
+                    if (!phonePattern.test(phoneField.val())) {
+                        showError(phoneField, 'Phone number must be exactly 10 digits.');
+                        return false;
+                    }
+                    return true;
+                }
+
+                /**
+                 * Validates password complexity.
+                 * @param {jQuery} passwordField - The jQuery object for the password input.
+                 * @returns {boolean} - True if valid, false otherwise.
+                 */
+                function validatePassword(passwordField) {
+                    const password = passwordField.val();
+                    // At least 8 characters, one uppercase, one lowercase, one number
+                    const passwordPattern = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)[a-zA-Z\d]{8,}$/;
+                    if (!passwordPattern.test(password)) {
+                        showError(passwordField, 'Password must be at least 8 characters long and contain an uppercase letter, a lowercase letter, and a number.');
+                        return false;
+                    }
+                    return true;
+                }
+
+                // --- Helper Function to Display Errors ---
+
+                /**
+                 * Displays an error message for a specific field.
+                 * @param {jQuery} field - The field that has an error.
+                 * @param {string} message - The error message to display.
+                 */
+                function showError(field, message) {
+                    // For the password field, the error message is a sibling of the wrapper
+                    if (field.attr('id') === 'password') {
+                        field.closest('.password-wrapper').next('.error-message').text(message).show();
+                    } else {
+                        field.next('.error-message').text(message).show();
+                    }
+                    isValid = false; // Set the global flag to false
+                }
+
+                // --- Perform Validations ---
+                if (!validateRequired($('#username'), 'Username')) isValid = false;
+                
+                if (validateRequired($('#email'), 'Email')) {
+                    if (!validateEmail($('#email'))) isValid = false;
+                } else {
+                    isValid = false;
+                }
+                
+                if (validateRequired($('#phone'), 'Phone number')) {
+                    if (!validatePhone($('#phone'))) isValid = false;
+                } else {
+                    isValid = false;
+                }
+                
+                if (validateRequired($('#password'), 'Password')) {
+                    if (!validatePassword($('#password'))) isValid = false;
+                } else {
+                    isValid = false;
+                }
+
+                // --- Display Final Message ---
+                const messageBox = $('#message-box');
+                if (isValid) {
+                    messageBox.text('Success! Your form has been submitted.').addClass('success').show();
+                    // Optionally, reset the form after successful submission
+                    // $('#validation-form')[0].reset();
+                } else {
+                    messageBox.text('Please correct the errors before submitting.').addClass('error').show();
+                }
+            });
+        });
+    </script>
+</body>
+</html>
